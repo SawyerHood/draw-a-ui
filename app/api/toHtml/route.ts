@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const openai = new OpenAI();
   const { image } = await request.json();
 
-  const resp = await openai.chat.completions.create({
+  const params: OpenAI.Chat.ChatCompletionCreateParamsNonStreaming = {
     model: "gpt-4o",
     max_tokens: 4096,
     messages: [
@@ -31,11 +31,34 @@ export async function POST(request: Request) {
         ],
       },
     ],
-  });
+  };
 
-  return new Response(JSON.stringify(resp), {
-    headers: {
-      "content-type": "application/json; charset=UTF-8",
-    },
-  });
+  try {
+    const resp = await openai.chat.completions.create(params);
+    return new Response(JSON.stringify(resp), {
+      headers: {
+        "content-type": "application/json; charset=UTF-8",
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof OpenAI.APIError)) throw error;
+
+    const status = error.status && error.status >= 400 ? error.status : 502;
+    const details = error.error;
+    let message = "The OpenAI request failed.";
+    if (status === 401 || status === 403) {
+      message = "OpenAI rejected the server's credentials or permissions.";
+    } else if (typeof details === "string") {
+      message = details;
+    } else if (
+      details &&
+      typeof details === "object" &&
+      "message" in details &&
+      typeof details.message === "string"
+    ) {
+      message = details.message;
+    }
+
+    return Response.json({ error: { message } }, { status });
+  }
 }
