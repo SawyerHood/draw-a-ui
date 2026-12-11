@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "tsc --module commonjs --target es2022 --esModuleInterop --skipLibCheck --strict --outDir build/test tests/to-html.test.ts && node --test build/test/tests/to-html.test.js"
   },
   "dependencies": {
     "@tldraw/tldraw": "2.0.0-alpha.17",
